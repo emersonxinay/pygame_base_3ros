@@ -4,80 +4,137 @@
 """
 Módulo principal del juego.
 Coordina la inicialización y ejecución del bucle principal del juego.
+
+MODIFICADO: Ahora incluye:
+- Sistema MULTIJUGADOR (3 jugadores simultáneos)
+- Sistema de NIVELES incrementales
+- Movimientos individuales para enemigos
+- Sistema de CHEATS
 """
 import pygame as pg
 from init_pygame import inicializar_pygame, crear_ventana, establecer_icono
 from recursos import cargar_recursos
 from variables import inicializar_variables, ANCHO_VENTANA, ALTO_VENTANA, FPS
 from eventos import procesar_eventos
-from movimientos import actualizar_movimiento_jugador
+# MODIFICADO: Importar función multijugador
+from movimientos import actualizar_movimiento_jugador, actualizar_todos_los_jugadores
 from enemigo import generar_enemigo, actualizar_enemigos
-from actualizacion import actualizar_proyectiles, detectar_colisiones, detectar_colision_jugador_enemigo, actualizar_explosiones
+# MODIFICADO: Importar funciones multijugador
+from actualizacion import (
+    actualizar_proyectiles,
+    actualizar_proyectiles_multijugador,
+    detectar_colisiones,
+    detectar_colisiones_multijugador,
+    detectar_colision_jugador_enemigo,
+    detectar_colision_jugadores_enemigos,
+    actualizar_explosiones
+)
 from renderizado import renderizar_juego
 from audio import inicializar_mixer, cargar_sonidos, reproducir_musica_fondo  # NUEVO
 
 
 def ejecutar_juego():
     """
-    Función principal que ejecuta el bucle del juego.
-    Inicializa todos los componentes y coordina la actualización y renderizado.
+    MODIFICADO: Función principal con soporte MULTIJUGADOR y nuevas características.
+
+    NUEVA CARACTERÍSTICA 1: Multijugador
+    - 3 jugadores simultáneos con controles diferentes
+
+    NUEVA CARACTERÍSTICA 2: Sistema de niveles
+    - Enemigos incrementales según puntos
+
+    NUEVA CARACTERÍSTICA 3: Movimientos individuales
+    - Enemigos con patrones de movimiento únicos
+
+    NUEVA CARACTERÍSTICA 4: Sistema de cheats
+    - Trucos activables por secuencias de teclas
     """
     # Inicialización
     reloj = inicializar_pygame()
-    ventana = crear_ventana(ANCHO_VENTANA, ALTO_VENTANA, "Mi primer juego")
+    ventana = crear_ventana(ANCHO_VENTANA, ALTO_VENTANA, "Juego Multijugador")
     establecer_icono("icono.png")
 
-    # NUEVO: Inicializar sistema de audio
+    # Inicializar sistema de audio
     inicializar_mixer()
 
     # Cargar recursos
     recursos = cargar_recursos()
 
-    # NUEVO: Cargar sonidos
+    # Cargar sonidos
     sonidos = cargar_sonidos()
 
-    # NUEVO: Reproducir música de fondo
+    # Reproducir música de fondo
     reproducir_musica_fondo(sonidos['musica_fondo'], volumen=0.3)
 
     # Inicializar estado del juego
     estado = inicializar_variables()
-    estado['sonidos'] = sonidos  # NUEVO: Agregar sonidos al estado
-    
-    # Bucle principal del juego
+    estado['sonidos'] = sonidos  # Agregar sonidos al estado
+
+    # ========================================================================
+    # Bucle principal del juego con MULTIJUGADOR
+    # ========================================================================
     while estado['correr']:
-        # Procesar eventos
+        # ====================================================================
+        # Procesar eventos (incluye cheats y disparos multijugador)
+        # ====================================================================
         estado['correr'] = procesar_eventos(estado)
-        
-        # Actualizar movimiento del jugador
-        actualizar_movimiento_jugador(estado['jugador'])
-        
-        # Generar y actualizar enemigos
-        generar_enemigo(estado)
-        actualizar_enemigos(estado['enemigos'])
-        
-        # Actualizar proyectiles
-        actualizar_proyectiles(estado['proyectiles'])
 
-        # Detectar colisiones (MODIFICADO: ahora recibe estado para sumar puntos)
-        detectar_colisiones(estado['proyectiles'], estado['enemigos'], estado)
+        # ====================================================================
+        # NUEVA CARACTERÍSTICA: Actualizar movimiento de TODOS los jugadores
+        # ====================================================================
+        actualizar_todos_los_jugadores(estado)
 
-        # Detectar colisión jugador-enemigo (MODIFICADO: ahora recibe todo el estado)
-        detectar_colision_jugador_enemigo(estado)
+        # ====================================================================
+        # Generar y actualizar enemigos (con niveles y movimientos)
+        # ====================================================================
+        generar_enemigo(estado)  # Genera enemigos según nivel
 
-        # NUEVO: Actualizar explosiones
+        # Obtener posiciones de todos los jugadores activos (para enemigos perseguidores)
+        jugadores_pos = [
+            (j['rect'].centerx, j['rect'].centery)
+            for j in estado['jugadores'].values()
+            if j['activo']
+        ]
+        actualizar_enemigos(estado['enemigos'], jugadores_pos)
+
+        # ====================================================================
+        # NUEVA CARACTERÍSTICA: Actualizar proyectiles de todos los jugadores
+        # ====================================================================
+        actualizar_proyectiles_multijugador(estado)
+
+        # ====================================================================
+        # NUEVA CARACTERÍSTICA: Detectar colisiones multijugador
+        # ====================================================================
+        detectar_colisiones_multijugador(estado)
+
+        # ====================================================================
+        # NUEVA CARACTERÍSTICA: Detectar colisiones jugadores-enemigos (con God Mode)
+        # ====================================================================
+        detectar_colision_jugadores_enemigos(estado)
+
+        # ====================================================================
+        # Actualizar explosiones
+        # ====================================================================
         actualizar_explosiones(estado['explosiones'])
 
-        # NUEVO: Manejar invulnerabilidad temporal
-        if estado['invulnerable']:
-            tiempo_actual = pg.time.get_ticks()
-            if tiempo_actual - estado['tiempo_invulnerabilidad'] > 2000:  # 2 segundos
-                estado['invulnerable'] = False
-                estado['jugador_visible'] = True
+        # ====================================================================
+        # NUEVA CARACTERÍSTICA: Manejar invulnerabilidad de TODOS los jugadores
+        # ====================================================================
+        for nombre, jugador in estado['jugadores'].items():
+            if jugador['invulnerable']:
+                tiempo_actual = pg.time.get_ticks()
+                if tiempo_actual - jugador['tiempo_invulnerabilidad'] > 2000:  # 2 segundos
+                    jugador['invulnerable'] = False
+                    jugador['visible'] = True
 
-        # Renderizar todo
+        # ====================================================================
+        # Renderizar todo (con soporte multijugador)
+        # ====================================================================
         renderizar_juego(ventana, recursos, estado)
 
+        # ====================================================================
         # Controlar velocidad de fotogramas
+        # ====================================================================
         reloj.tick(FPS)
 
     # Finalizar pygame
