@@ -50,12 +50,13 @@ TIPOS_MOVIMIENTO = ['recto', 'zigzag', 'ondulante', 'perseguidor', 'erratico']
 PROBABILIDADES_MOVIMIENTO = [0.3, 0.25, 0.25, 0.1, 0.1]  # 30% recto, 25% zigzag, etc.
 
 # ============================================================================
-# NUEVA CARACTERÍSTICA: SISTEMA MULTIJUGADOR (3 JUGADORES)
+# NUEVA CARACTERÍSTICA: SISTEMA MULTIJUGADOR (1-3 JUGADORES)
 # ============================================================================
-NUMERO_JUGADORES = 3
+NUMERO_JUGADORES = 3  # Valor por defecto (será sobrescrito por el menú)
 
 # Configuración de controles y propiedades para cada jugador
-CONTROLES_JUGADORES = {
+# Se pueden usar 1, 2 o 3 jugadores según lo seleccione el usuario
+CONTROLES_JUGADORES_COMPLETO = {
     'jugador_1': {
         'tipo': 'teclado_flechas',
         'teclas': {
@@ -89,6 +90,9 @@ CONTROLES_JUGADORES = {
         'posicion_inicial': (ANCHO_VENTANA - 100 - TAMANO_JUGADOR, ALTO_VENTANA - 100)
     }
 }
+
+# Variable global que será asignada por el menú
+CONTROLES_JUGADORES = {}
 
 # ============================================================================
 # NUEVA CARACTERÍSTICA: SISTEMA DE TRUCOS/CHEATS
@@ -131,6 +135,25 @@ CHEATS = {
 CHEAT_BUFFER_MAX = 10  # Guarda las últimas 10 teclas presionadas
 
 
+def configurar_jugadores(numero_jugadores):
+    """
+    NUEVA FUNCIÓN: Configura la variable global CONTROLES_JUGADORES
+    según el número de jugadores seleccionados.
+
+    Args:
+        numero_jugadores (int): Número de jugadores (1, 2 o 3).
+    """
+    global CONTROLES_JUGADORES, NUMERO_JUGADORES
+
+    NUMERO_JUGADORES = numero_jugadores
+
+    # Seleccionar solo los jugadores solicitados del diccionario completo
+    CONTROLES_JUGADORES.clear()
+    for i in range(1, numero_jugadores + 1):
+        nombre_jugador = f'jugador_{i}'
+        CONTROLES_JUGADORES[nombre_jugador] = CONTROLES_JUGADORES_COMPLETO[nombre_jugador]
+
+
 def inicializar_variables():
     """
     MODIFICADO: Inicializa las variables dinámicas del juego con soporte MULTIJUGADOR.
@@ -139,7 +162,7 @@ def inicializar_variables():
         dict: Diccionario con todas las variables del estado del juego.
     """
     # ========================================================================
-    # NUEVA CARACTERÍSTICA: Crear múltiples jugadores (3 jugadores)
+    # NUEVA CARACTERÍSTICA: Crear múltiples jugadores (según NUMERO_JUGADORES)
     # ========================================================================
     jugadores = {}
 

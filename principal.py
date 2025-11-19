@@ -14,7 +14,7 @@ MODIFICADO: Ahora incluye:
 import pygame as pg
 from init_pygame import inicializar_pygame, crear_ventana, establecer_icono
 from recursos import cargar_recursos
-from variables import inicializar_variables, ANCHO_VENTANA, ALTO_VENTANA, FPS
+from variables import inicializar_variables, configurar_jugadores, ANCHO_VENTANA, ALTO_VENTANA, FPS
 from eventos import procesar_eventos
 # MODIFICADO: Importar función multijugador
 from movimientos import actualizar_movimiento_jugador, actualizar_todos_los_jugadores
@@ -31,28 +31,46 @@ from actualizacion import (
 )
 from renderizado import renderizar_juego
 from audio import inicializar_mixer, cargar_sonidos, reproducir_musica_fondo  # NUEVO
+from menu import mostrar_pantalla_bienvenida, seleccionar_numero_jugadores, mostrar_instrucciones  # NUEVO
 
 
 def ejecutar_juego():
     """
     MODIFICADO: Función principal con soporte MULTIJUGADOR y nuevas características.
 
-    NUEVA CARACTERÍSTICA 1: Multijugador
-    - 3 jugadores simultáneos con controles diferentes
+    NUEVA CARACTERÍSTICA 1: Menú de selección de jugadores
+    - El usuario selecciona 1, 2 o 3 jugadores al inicio
 
-    NUEVA CARACTERÍSTICA 2: Sistema de niveles
+    NUEVA CARACTERÍSTICA 2: Multijugador flexible
+    - 1-3 jugadores simultáneos con controles diferentes
+
+    NUEVA CARACTERÍSTICA 3: Sistema de niveles
     - Enemigos incrementales según puntos
 
-    NUEVA CARACTERÍSTICA 3: Movimientos individuales
+    NUEVA CARACTERÍSTICA 4: Movimientos individuales
     - Enemigos con patrones de movimiento únicos
 
-    NUEVA CARACTERÍSTICA 4: Sistema de cheats
+    NUEVA CARACTERÍSTICA 5: Sistema de cheats
     - Trucos activables por secuencias de teclas
     """
     # Inicialización
     reloj = inicializar_pygame()
     ventana = crear_ventana(ANCHO_VENTANA, ALTO_VENTANA, "Juego Multijugador")
     establecer_icono("icono.png")
+
+    # ========================================================================
+    # NUEVA CARACTERÍSTICA: Mostrar pantalla de bienvenida con nombre y temática
+    # ========================================================================
+    mostrar_pantalla_bienvenida(ventana, ANCHO_VENTANA, ALTO_VENTANA)
+
+    # ========================================================================
+    # NUEVA CARACTERÍSTICA: Mostrar menú de selección de jugadores
+    # ========================================================================
+    numero_jugadores = seleccionar_numero_jugadores(ventana, ANCHO_VENTANA, ALTO_VENTANA)
+    configurar_jugadores(numero_jugadores)
+
+    # Mostrar instrucciones de controles
+    mostrar_instrucciones(ventana, numero_jugadores, ANCHO_VENTANA, ALTO_VENTANA)
 
     # Inicializar sistema de audio
     inicializar_mixer()
